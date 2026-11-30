@@ -4,4 +4,4 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/lineage_pudding.mk
+    $(LOCAL_DIR)/uwu_pudding.mk
