@@ -8,16 +8,24 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
 # Inherit some common Lineage stuff.
-$(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+UWU_DEVICE_TYPE := phone
+UWU_SUPPORTS_TELEPHONY := true
+UWU_MAINTAINER := Mairen
+UWU_BUILDTYPE := RELEASE
+$(call inherit-product, vendor/uwu/config/common.mk)
 
 # Inherit from pudding device.
 $(call inherit-product, device/xiaomi/pudding/device.mk)
 
+# Remove unwanted packages
+PRODUCT_PACKAGES += \
+    RemovePackages
+
 ## Device identifier
 PRODUCT_DEVICE := pudding
-PRODUCT_NAME := lineage_pudding
+PRODUCT_NAME := uwu_pudding
 PRODUCT_BRAND := Xiaomi
-PRODUCT_MODEL := 25113PN0EG
+PRODUCT_MODEL := 25113PN0EC
 PRODUCT_MANUFACTURER := xiaomi
 
 BUILD_FINGERPRINT := Xiaomi/pudding/pudding:17/CP2A.260605.016/OS4.0.2.0.XPCCNXM:user/release-keys
