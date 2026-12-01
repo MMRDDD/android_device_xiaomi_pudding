@@ -9,6 +9,9 @@ TARGET_OPT_IN_OSS_KERNEL := true
 # Inherit from sm8650-common
 include device/xiaomi/sm8850-common/BoardConfigCommon.mk
 
+# Camera
+include device/xiaomi/pudding-miuicamera/BoardConfig.mk
+
 # Display
 TARGET_SCREEN_DENSITY := 420
 
