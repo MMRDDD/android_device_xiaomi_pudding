@@ -27,7 +27,6 @@ PRODUCT_PACKAGES += \
 
 # Overlays
 PRODUCT_PACKAGES += \
-    ApertureOverlayPudding \
     FrameworksResPudding \
     NfcOverlayPudding \
     PuddingEuiccOverlay \
