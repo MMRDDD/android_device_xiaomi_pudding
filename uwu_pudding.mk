@@ -28,7 +28,7 @@ PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := 25113PN0EC
 PRODUCT_MANUFACTURER := xiaomi
 
-BUILD_FINGERPRINT := Xiaomi/pudding/pudding:17/CP2A.260605.016/OS4.0.2.0.XPCCNXM:user/release-keys
+BUILD_FINGERPRINT := Xiaomi/pudding/pudding:17/CP2A.260605.016/OS4.0.6.0.XPCCNXM:user/release-keys
 
 # GMS
 PRODUCT_GMS_CLIENTID_BASE := android-xiaomi

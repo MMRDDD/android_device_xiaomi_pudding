@@ -31,6 +31,9 @@ BOOT_KERNEL_MODULES += \
     synaptics_tcm2.ko \
     sc96281_comp.ko
 
+# Init property overrides
+$(call soong_config_set,libinit,vendor_init_lib,//device/xiaomi/pudding/init:libinit_pudding)
+
 # Properties
 TARGET_ODM_PROP += $(DEVICE_PATH)/configs/properties/odm.prop
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/configs/properties/vendor.prop
