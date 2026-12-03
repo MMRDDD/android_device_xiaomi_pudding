@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+
+cc_library_static {
+    name: "libinit_pudding",
+    srcs: ["init_pudding.cpp"],
+    recovery_available: true,
+    header_libs: ["libbase_headers"],
+    include_dirs: ["system/core/init"],
+}
