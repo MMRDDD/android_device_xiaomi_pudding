@@ -3,7 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-# Inherit from sm8650-common
+TARGET_USES_THALES_ESE := true
+
+# Inherit from sm8850-common
 $(call inherit-product, device/xiaomi/sm8850-common/common.mk)
 
 # Get non-open-source specific aspects

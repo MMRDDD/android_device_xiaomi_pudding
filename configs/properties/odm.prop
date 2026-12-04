@@ -12,5 +12,9 @@ persist.vendor.fingerprint.sensor_location=600|1900|109
 # Marketname
 ro.product.marketname=Xiaomi 17
 
+# 安全元件
+ro.vendor.nfc.default.conf=st54l_conf.txt
+ro.vendor.se.chip.model=ST54L
+
 # USB
 vendor.usb.product_string=Xiaomi 17
