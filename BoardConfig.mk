@@ -15,8 +15,12 @@ include device/xiaomi/pudding-miuicamera/BoardConfig.mk
 # Display
 TARGET_SCREEN_DENSITY := 420
 
+# Memory
+BOARD_KERNEL_CMDLINE += workqueue.power_efficient=1
+
 # Kernel modules
 BOARD_VENDOR_KERNEL_MODULES_LOAD += \
+	crypto_zstdp.ko \
 	cs35l43_dlkm.ko \
 	synaptics_tcm2.ko \
 	stm_nfc_i2c.ko \
@@ -24,10 +28,12 @@ BOARD_VENDOR_KERNEL_MODULES_LOAD += \
 	sc96281_comp.ko
 
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD += \
+    crypto_zstdp.ko \
     synaptics_tcm2.ko \
     sc96281_comp.ko
 
 BOOT_KERNEL_MODULES += \
+    crypto_zstdp.ko \
     synaptics_tcm2.ko \
     sc96281_comp.ko
 
