@@ -14,6 +14,7 @@ include device/xiaomi/pudding-miuicamera/BoardConfig.mk
 
 # Display
 TARGET_SCREEN_DENSITY := 420
+$(call soong_config_set,xiaomi_display,dual_als_fusion,true)
 
 # Memory
 BOARD_KERNEL_CMDLINE += workqueue.power_efficient=1
