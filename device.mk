@@ -35,6 +35,11 @@ PRODUCT_PACKAGES += \
     SystemUIResPudding \
     WifiOverlayPudding
 
+# Sensors
+PRODUCT_PACKAGES += \
+    pudding-flash-monitor \
+    sensors.qsh_wrapper
+
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH)

@@ -1,0 +1,4 @@
+service vendor.pudding-flash-monitor /vendor/bin/pudding-flash-monitor
+    class hal
+    user nobody
+    group nobody

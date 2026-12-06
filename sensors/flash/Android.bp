@@ -1,0 +1,11 @@
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "pudding-flash-monitor",
+    vendor: true,
+    srcs: ["FlashMonitor.cpp"],
+    init_rc: ["pudding-flash-monitor.rc"],
+    shared_libs: ["libbase"],
+}

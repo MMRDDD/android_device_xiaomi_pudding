@@ -45,6 +45,8 @@ for library in thales_libraries:
     thales_keymint_fixup.replace_needed(f'{library}.so', f'{library}_prebuilt.so')
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/etc/sensors/hals.conf': blob_fixup()
+        .regex_replace(r'(?m)^sensors\.qsh\.so$', 'sensors.qsh_wrapper.so'),
     'vendor/bin/init.kernel.post_boot-memory.sh': blob_fixup()
         .regex_replace(
             r'function configure_zram_parameters\(\) \{[\s\S]*?\n\}',

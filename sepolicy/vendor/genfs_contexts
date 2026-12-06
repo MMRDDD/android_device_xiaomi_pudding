@@ -1,0 +1,1 @@
+genfscon sysfs /devices/platform/soc/c400000.arbiter/spmi-0/0-01/c426000.spmi:pmh0101@1:led-controller@ee00/leds/yellow:flash-0/als_flash_state u:object_r:vendor_sysfs_pudding_flash_state:s0
