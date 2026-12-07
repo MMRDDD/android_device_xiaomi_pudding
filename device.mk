@@ -25,6 +25,10 @@ PRODUCT_PACKAGES += \
     XiaomiEuicc \
     XiaomiEsimSwitcher
 
+# NT synchronization
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/ueventd/ntsync.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.d/ntsync.rc
+
 # Overlays
 PRODUCT_PACKAGES += \
     FrameworksResPudding \

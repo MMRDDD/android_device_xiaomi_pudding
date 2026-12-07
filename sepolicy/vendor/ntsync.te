@@ -1,0 +1,5 @@
+type vendor_ntsync_device, dev_type, mlstrustedobject;
+
+allow { untrusted_app_all shell } vendor_ntsync_device:chr_file { getattr ioctl open read write };
+# 对象专用 ioctl 由驱动返回的匿名文件描述符处理。
+allowxperm { untrusted_app_all shell } vendor_ntsync_device:chr_file ioctl { FIOCLEX FIONCLEX 0x4e80 0x4e82-0x4e84 0x4e87 };
