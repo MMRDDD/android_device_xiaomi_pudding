@@ -16,11 +16,19 @@ include device/xiaomi/pudding-miuicamera/BoardConfig.mk
 TARGET_SCREEN_DENSITY := 420
 
 # Memory
-BOARD_KERNEL_CMDLINE += workqueue.power_efficient=1
+BOARD_KERNEL_CMDLINE += workqueue.power_efficient=1 memcomp.compressor=qpace-lzq
 
 # Kernel modules
+BOARD_VENDOR_KERNEL_MODULES_LOAD := $(filter-out zram.ko zsmalloc.ko,$(BOARD_VENDOR_KERNEL_MODULES_LOAD))
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(filter-out zram.ko zsmalloc.ko,$(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
+BOOT_KERNEL_MODULES := $(filter-out zram.ko zsmalloc.ko,$(BOOT_KERNEL_MODULES))
+
+# 在启动第一阶段注册 memcomp 压缩后端。
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD += crypto_zstdp.ko qpace_lzq.ko
+
 BOARD_VENDOR_KERNEL_MODULES_LOAD += \
 	crypto_zstdp.ko \
+	qpace_lzq.ko \
 	cs35l43_dlkm.ko \
 	synaptics_tcm2.ko \
 	stm_nfc_i2c.ko \
@@ -29,11 +37,13 @@ BOARD_VENDOR_KERNEL_MODULES_LOAD += \
 
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD += \
     crypto_zstdp.ko \
+    qpace_lzq.ko \
     synaptics_tcm2.ko \
     sc96281_comp.ko
 
 BOOT_KERNEL_MODULES += \
     crypto_zstdp.ko \
+    qpace_lzq.ko \
     synaptics_tcm2.ko \
     sc96281_comp.ko
 
