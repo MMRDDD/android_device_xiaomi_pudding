@@ -220,6 +220,14 @@ def blob_fixup_ovx9500_4k120(_ctx, _file, file_path: str, *_args, **_kwargs) -> 
 blob_fixups: blob_fixups_user_type = {
     'odm/etc/camera/camxoverridesettings.txt': blob_fixup()
         .regex_replace(
+            r'(?m)^VideoHdrAvailableConfigurations=100:1080P@30\|100:1080P@60\|100:4K@24\|100:4K@30\|100:4K@60$',
+            'VideoHdrAvailableConfigurations=101:1080P@30|101:1080P@60|101:4K@24|101:4K@30|101:4K@60',
+        )
+        .regex_replace(
+            r'(?m)^VideoHdrAvailableConfigurationsForFontCamera=100:1080P@30\|100:1080P@60\|100:4K@30$',
+            'VideoHdrAvailableConfigurationsForFontCamera=101:1080P@30|101:1080P@60|101:4K@30',
+        )
+        .regex_replace(
             r'VideoSizeCustom=0@3001@30\|0@8@60(?!\|0@8@120)',
             'VideoSizeCustom=0@3001@30|0@8@60|0@8@120',
         ),
