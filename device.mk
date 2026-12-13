@@ -25,6 +25,14 @@ PRODUCT_PACKAGES += \
     XiaomiEuicc \
     XiaomiEsimSwitcher
 
+# Xiaomi transit
+ifneq ($(wildcard vendor/xiaomi/mi-transit/mi-transit.mk),)
+$(call inherit-product, vendor/xiaomi/mi-transit/mi-transit.mk)
+PRODUCT_ODM_PROPERTIES += \
+    ro.vendor.se.chip.model=ST54L \
+    ro.vendor.se.type=eSE,HCE,UICC
+endif
+
 # NT synchronization
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/ueventd/ntsync.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.d/ntsync.rc
