@@ -502,4 +502,10 @@
          non-zero. -->
     <integer name="config_defaultPeakRefreshRate">120</integer>
 
+    <string-array name="device_configs_override" translatable="false">
+        <item>activity_manager/max_cached_processes=65535</item>
+        <item>activity_manager/max_phantom_processes=65535</item>
+        <item>activity_manager/no_kill_cached_processes_post_boot_completed_duration_millis=2147483647</item>
+        <item>activity_manager/use_compaction=false</item>
+    </string-array>
 </resources>
