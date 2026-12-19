@@ -16,7 +16,7 @@ include device/xiaomi/pudding-miuicamera/BoardConfig.mk
 TARGET_SCREEN_DENSITY := 420
 
 # Memory
-BOARD_KERNEL_CMDLINE += workqueue.power_efficient=1 memcomp.compressor=zstdp-qpace
+BOARD_KERNEL_CMDLINE += workqueue.power_efficient=1 memcomp.compressor=qpace-lzq
 
 # Kernel modules
 BOARD_VENDOR_KERNEL_MODULES_LOAD := $(filter-out zram.ko zsmalloc.ko,$(BOARD_VENDOR_KERNEL_MODULES_LOAD))
