@@ -245,7 +245,8 @@ blob_fixups: blob_fixups_user_type = {
         .regex_replace(
             r'(?m)^[ \t]*configure_zram_parameters[ \t]*\n',
             '',
-        ),
+        )
+        .patch_file('configs/init/init.kernel.post_boot-memory.patch'),
     (
         'odm/bin/hw/android.hardware.security.keymint-service.strongbox-thales',
         'odm/lib64/libjc_keymint-thales.so',

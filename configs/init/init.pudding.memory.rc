@@ -1,0 +1,8 @@
+on property:vendor.memory.min_free_kbytes=* && property:sys.user.0.ce_available=true
+    start vendor.pudding-memory-scan
+
+service vendor.pudding-memory-scan /vendor/bin/sh /vendor/bin/init.kernel.post_boot-memory.sh scan
+    class late_start
+    user root
+    disabled
+    oneshot

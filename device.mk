@@ -78,6 +78,10 @@ PRODUCT_ODM_PROPERTIES += \
     ro.vendor.se.type=eSE,HCE,UICC
 endif
 
+# Memory
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/init/init.pudding.memory.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.pudding.memory.rc
+
 PRODUCT_SYSTEM_PROPERTIES += \
     ro.lmk.delay_monitors_until_boot=true \
     ro.lmk.swap_compression_ratio=4 \
