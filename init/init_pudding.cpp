@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <cstring>
+#include <sys/sysinfo.h>
 #include <unistd.h>
 
 #define _REALLY_INCLUDE_SYS__SYSTEM_PROPERTIES_H_
@@ -26,6 +27,16 @@ void vendor_load_properties() {
     if (access("/system/bin/recovery", F_OK) == 0 ||
         android::base::GetProperty("ro.bootmode", "") == "charger") {
         return;
+    }
+
+    // 通用产品配置在最后加载的 product 分区固定了 SystemUI 编译过滤器。
+    OverrideProperty("dalvik.vm.systemuicompilerfilter", "everything");
+
+    struct sysinfo info;
+    if (sysinfo(&info) != 0) {
+        PLOG(ERROR) << "无法读取内存容量，沿用默认堆目标利用率";
+    } else if (info.totalram * info.mem_unit < (13ULL << 30)) {
+        OverrideProperty("dalvik.vm.heaptargetutilization", "0.8");
     }
 
     OverrideProperty("ro.product.brand", "Xiaomi");
