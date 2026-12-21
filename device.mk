@@ -106,6 +106,13 @@ PRODUCT_PACKAGES += \
     SystemUIResPudding \
     WifiOverlayPudding
 
+# Scheduling policies
+PRODUCT_PACKAGES += \
+    SchedulingSettings \
+    uwu-scheduling-service
+
+PRODUCT_SYSTEM_SERVER_JARS_EXTRA += system_ext:uwu-scheduling-service
+
 # Sensors
 PRODUCT_PACKAGES += \
     pudding-flash-monitor \

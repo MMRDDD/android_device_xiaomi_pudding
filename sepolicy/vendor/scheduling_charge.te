@@ -1,0 +1,17 @@
+allow hal_power_default vendor_sysfs_scheduling_charge:file { open write };
+allow hal_power_default vendor_sysfs_xm_power:dir search;
+allow hal_power_default vendor_sysfs_msm_perf:dir search;
+allow hal_power_default proc_sched:dir search;
+
+# 两个节点从 vendor_sysfs_xm_power 单独标记后，保留原有客户端的访问权限。
+allow {
+    batterysecret
+    hal_audio_default
+    hal_camera_server
+    hal_health_default
+    pudding_powershare_domain
+    mi_thermald
+    ueventd
+    vendor_hal_citsensorservice_xiaomi_default
+    vendor_hal_usb_qti
+} vendor_sysfs_scheduling_charge:file rw_file_perms;

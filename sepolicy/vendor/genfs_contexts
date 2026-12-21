@@ -1,1 +1,5 @@
 genfscon sysfs /devices/platform/soc/c400000.arbiter/spmi-0/0-01/c426000.spmi:pmh0101@1:led-controller@ee00/leds/yellow:flash-0/als_flash_state u:object_r:vendor_sysfs_pudding_flash_state:s0
+
+# 旁路供电使用的充电接口
+genfscon sysfs /devices/platform/soc/soc:mca_charge_interface/charge_enable u:object_r:vendor_sysfs_scheduling_charge:s0
+genfscon sysfs /devices/platform/soc/soc:mca_charge_interface/ichg_limit u:object_r:vendor_sysfs_scheduling_charge:s0
