@@ -53,6 +53,8 @@ TARGET_VENDOR_PROP += $(DEVICE_PATH)/configs/properties/vendor.prop
 
 # Sepolicy
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+# 复用公共设备树实际选用的 PowerShare 域，兼容不同的 HAL 命名空间。
+BOARD_SEPOLICY_M4DEFS += pudding_powershare_domain=$(basename $(notdir $(wildcard device/xiaomi/sm8850-common/sepolicy/vendor/hal_*_powershare_default.te)))
 
 # Inherit from the proprietary version
 include vendor/xiaomi/pudding/BoardConfigVendor.mk

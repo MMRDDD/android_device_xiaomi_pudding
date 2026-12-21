@@ -502,6 +502,10 @@
          non-zero. -->
     <integer name="config_defaultPeakRefreshRate">120</integer>
 
+    <string-array name="config_deviceSpecificSystemServices" translatable="false">
+        <item>org.uwuaosp.scheduling.SchedulingService</item>
+    </string-array>
+
     <string-array name="device_configs_override" translatable="false">
         <item>activity_manager/max_cached_processes=65535</item>
         <item>activity_manager/max_phantom_processes=65535</item>
