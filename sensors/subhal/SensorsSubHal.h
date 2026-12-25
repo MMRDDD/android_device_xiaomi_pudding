@@ -8,8 +8,13 @@
 #include <V2_1/SubHal.h>
 #include <sys/system_properties.h>
 
+#include "AmbientLight.h"
+
+#include <condition_variable>
 #include <map>
 #include <mutex>
+#include <set>
+#include <thread>
 
 namespace android {
 namespace hardware {
@@ -30,6 +35,7 @@ using ::android::hardware::sensors::V2_1::implementation::ISensorsSubHal;
 class SensorsSubHal : public ISensorsSubHal, public IHalProxyCallback {
   public:
     SensorsSubHal();
+    ~SensorsSubHal() override;
 
     // ISensors
     Return<Result> setOperationMode(OperationMode mode) override;
@@ -64,10 +70,10 @@ class SensorsSubHal : public ISensorsSubHal, public IHalProxyCallback {
     struct FrontLight {
         bool wake_up = false;
         bool active = false;
-        bool has_lux = false;
+        LuxHistory samples;
+        LightSelection selection;
         int64_t sampling_period_ns = 200000000;
         int64_t timestamp = 0;
-        float lux = 0;
         float sent_lux = 0;
     };
 
@@ -79,7 +85,10 @@ class SensorsSubHal : public ISensorsSubHal, public IHalProxyCallback {
 
     bool IsRearLight(int32_t sensor_handle);
     Result UpdateRearLight();
-    float FuseLux(float front_lux);
+    void EvaluateLights(int64_t timestamp, std::vector<Event>& out, bool& wake_up,
+                        int32_t reporting_handle = -1);
+    void Schedule(int64_t deadline);
+    void RunTimer();
     bool IsTorchSuppressed();
 
     std::unique_ptr<void, std::function<void(void*)>> lib_handle_;
@@ -91,6 +100,7 @@ class SensorsSubHal : public ISensorsSubHal, public IHalProxyCallback {
     std::mutex mutex_;
 
     std::map<int32_t, FrontLight> front_lights_;
+    std::set<int32_t> wake_handles_;
     FrameworkRear fw_rear_;
     int32_t rear_handle_ = -1;
     V2_1::SensorType rear_type_ = V2_1::SensorType::DEVICE_PRIVATE_BASE;
@@ -99,9 +109,12 @@ class SensorsSubHal : public ISensorsSubHal, public IHalProxyCallback {
     bool rear_batched_ = false;
     int64_t rear_sampling_period_ns_ = 0;
     int64_t rear_max_report_latency_ns_ = 0;
-    bool rear_valid_ = false;
-    float rear_lux_ = 0;
-    int64_t rear_timestamp_ = 0;
+    LuxHistory rear_samples_;
+    TouchCover touch_;
+    std::condition_variable timer_changed_;
+    int64_t deadline_ = INT64_MAX;
+    bool stopping_ = false;
+    std::thread timer_;
 
     const prop_info* torch_pi_ = nullptr;
     uint32_t torch_serial_ = 0;

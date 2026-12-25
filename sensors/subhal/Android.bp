@@ -9,6 +9,7 @@ cc_library_shared {
     defaults: ["hidl_defaults"],
     srcs: [
         "SensorsSubHal.cpp",
+        "AmbientLight.cpp",
     ],
     shared_libs: [
         "android.hardware.sensors@2.0",
@@ -26,4 +27,12 @@ cc_library_shared {
         "-DLOG_TAG=\"sensors.qsh_wrapper\"",
     ],
     vendor: true,
+}
+
+cc_test_host {
+    name: "pudding-ambient-light-tests",
+    srcs: [
+        "AmbientLight.cpp",
+        "AmbientLightTest.cpp",
+    ],
 }

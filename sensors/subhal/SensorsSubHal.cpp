@@ -13,9 +13,10 @@
 #include <unistd.h>
 
 #include <algorithm>
-#include <cmath>
+#include <chrono>
 
 using ::android::base::StringPrintf;
+using ::android::hardware::sensors::V1_0::AdditionalInfoType;
 using ::android::hardware::sensors::V1_0::SensorFlagBits;
 using ::android::hardware::sensors::V2_0::implementation::ScopedWakelock;
 using ::android::hardware::sensors::V2_1::SensorInfo;
@@ -34,7 +35,9 @@ namespace {
 constexpr auto kLibName = "sensors.qsh.so";
 constexpr auto kRearLightType = "xiaomi.sensor.back_lux";
 constexpr auto kTorchProp = "vendor.sensors.torch";
-constexpr int64_t kTorchHoldoffNs = 1800LL * 1000000;
+constexpr int64_t kTorchHoldoffNs = 1800 * kMillisecond;
+constexpr auto kTouchCover = static_cast<AdditionalInfoType>(
+        static_cast<uint32_t>(AdditionalInfoType::AINFO_CUSTOM_START) + 0x5044);
 
 int64_t NowNs() {
     timespec ts;
@@ -63,6 +66,17 @@ SensorsSubHal::SensorsSubHal()
     }
 }
 
+SensorsSubHal::~SensorsSubHal() {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        stopping_ = true;
+        timer_changed_.notify_one();
+    }
+    if (timer_.joinable()) {
+        timer_.join();
+    }
+}
+
 Return<Result> SensorsSubHal::setOperationMode(OperationMode mode) {
     return impl_->setOperationMode(mode);
 }
@@ -84,20 +98,33 @@ Return<Result> SensorsSubHal::activate(int32_t sensor_handle, bool enabled) {
         return result;
     }
 
-    auto result = impl_->activate(sensor_handle, enabled);
-    if (!result.isOk() || result != Result::OK) {
-        return result;
+    // QSH 可能在 activate 返回前同步发送首个事件。
+    bool previous = false;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = front_lights_.find(sensor_handle);
+        if (it != front_lights_.end()) {
+            previous = it->second.active;
+            it->second.active = enabled;
+        }
     }
+    auto result = impl_->activate(sensor_handle, enabled);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto it = front_lights_.find(sensor_handle);
         if (it == front_lights_.end()) {
             return result;
         }
-        it->second.active = enabled;
-        if (!enabled) {
-            it->second.has_lux = false;
+        if (!result.isOk() || result != Result::OK) {
+            it->second.active = previous;
         }
+        if (!it->second.active) {
+            it->second.samples.Clear();
+            it->second.selection = {};
+        }
+    }
+    if (!result.isOk() || result != Result::OK) {
+        return result;
     }
     if (UpdateRearLight() != Result::OK) {
         LOG(ERROR) << "Cannot update rear light for front handle " << sensor_handle;
@@ -166,6 +193,9 @@ Return<void> SensorsSubHal::getSensorsList_2_1(ISensors::getSensorsList_2_1_cb _
     std::lock_guard<std::mutex> lock(mutex_);
     float rear_max_range = 0;
     for (const auto& sensor : sensors) {
+        if (sensor.flags & SensorFlagBits::WAKE_UP) {
+            wake_handles_.insert(sensor.sensorHandle);
+        }
         if (sensor.typeAsString == kRearLightType && !(sensor.flags & SensorFlagBits::WAKE_UP)) {
             rear_handle_ = sensor.sensorHandle;
             rear_type_ = sensor.type;
@@ -187,6 +217,20 @@ Return<void> SensorsSubHal::getSensorsList_2_1(ISensors::getSensorsList_2_1_cb _
 }
 
 Return<Result> SensorsSubHal::injectSensorData_2_1(const Event& event) {
+    if (event.sensorType == SensorType::ADDITIONAL_INFO) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (front_lights_.count(event.sensorHandle)) {
+            const auto& info = event.u.additional;
+            if (info.type == AdditionalInfoType::AINFO_BEGIN ||
+                info.type == AdditionalInfoType::AINFO_END) {
+                return Result::OK;
+            }
+            if (info.type == kTouchCover) {
+                touch_.Set(info.u.data_float[0] != 0, event.timestamp);
+                return Result::OK;
+            }
+        }
+    }
     return impl_->injectSensorData_2_1(event);
 }
 
@@ -195,13 +239,14 @@ Return<void> SensorsSubHal::debug(const hidl_handle& fd, const hidl_vec<hidl_str
     if (fd.getNativeHandle() == nullptr || fd->numFds < 1) return Void();
 
     std::lock_guard<std::mutex> lock(mutex_);
-    std::string out = StringPrintf("qsh_wrapper: rear 0x%x %s (fw: %d) lux=%.1f%s torch=%d\n",
+    std::string out = StringPrintf("qsh_wrapper: rear 0x%x %s (fw: %d) lux=%.1f torch=%d cover=%d\n",
                                    rear_handle_, rear_on_ ? "on" : "off", fw_rear_.active,
-                                   rear_lux_, rear_valid_ ? "" : " (invalid)",
-                                   IsTorchSuppressed());
+                                   rear_samples_.Empty() ? -1.f : rear_samples_.Latest(),
+                                   IsTorchSuppressed(), touch_.Blocks(NowNs()));
     for (const auto& [handle, front] : front_lights_) {
-        out += StringPrintf("  front 0x%x active=%d lux=%.1f sent=%.1f\n", handle, front.active,
-                            front.lux, front.sent_lux);
+        out += StringPrintf("  front 0x%x active=%d lux=%.1f sent=%.1f source=%s\n", handle,
+                            front.active, front.samples.Empty() ? -1.f : front.samples.Latest(),
+                            front.sent_lux, front.selection.UsingRear() ? "rear" : "front");
     }
     write(fd->data[0], out.c_str(), out.size());
     return Void();
@@ -212,7 +257,13 @@ const std::string SensorsSubHal::getName() {
 }
 
 Return<Result> SensorsSubHal::initialize(const sp<IHalProxyCallback>& hal_proxy_callback) {
-    hal_proxy_callback_ = hal_proxy_callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        hal_proxy_callback_ = hal_proxy_callback;
+        if (!timer_.joinable()) {
+            timer_ = std::thread(&SensorsSubHal::RunTimer, this);
+        }
+    }
     return impl_->initialize(this);
 }
 
@@ -233,67 +284,56 @@ Return<void> SensorsSubHal::onDynamicSensorsConnected_2_1(
 void SensorsSubHal::postEvents(const std::vector<Event>& events, ScopedWakelock wakelock) {
     std::lock_guard<std::mutex> event_lock(event_mutex_);
     std::vector<Event> out;
-    bool synthetic_wake_up = false;
+    bool wake_up = false;
+    bool dropped_wake_up = false;
+    sp<IHalProxyCallback> callback;
     out.reserve(events.size());
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        for (auto event : events) {
+        callback = hal_proxy_callback_;
+        for (const auto& event : events) {
             if (rear_handle_ < 0) {
                 out.push_back(event);
             } else if (event.sensorHandle == rear_handle_) {
-                if (fw_rear_.active) out.push_back(event);
+                if (fw_rear_.active) {
+                    out.push_back(event);
+                }
                 if ((!rear_on_ && !rear_enabling_) || event.sensorType != rear_type_) {
                     continue;
                 }
-                const float rear_lux = event.u.data[0];
-                if (!std::isfinite(rear_lux) || rear_lux < 0 ||
-                    (rear_valid_ && event.timestamp < rear_timestamp_)) {
-                    continue;
+                if (!IsTorchSuppressed() && event.timestamp > torch_off_ns_ + kTorchHoldoffNs) {
+                    if (!rear_samples_.Push(event.timestamp, event.u.data[0])) {
+                        continue;
+                    }
                 }
-                rear_lux_ = rear_lux;
-                rear_timestamp_ = event.timestamp;
-                rear_valid_ = true;
-                // The front sensor is on-change, push the new fused value ourselves
-                for (auto& [handle, front] : front_lights_) {
-                    if (!front.active || !front.has_lux) continue;
-                    float lux = FuseLux(front.lux);
-                    if (lux == front.sent_lux) continue;
-                    front.sent_lux = lux;
-                    Event fused = event;
-                    fused.sensorHandle = handle;
-                    fused.sensorType = SensorType::LIGHT;
-                    fused.timestamp = std::max(event.timestamp, front.timestamp + 1);
-                    std::fill_n(fused.u.data.data(), fused.u.data.size(), 0.f);
-                    fused.u.scalar = lux;
-                    front.timestamp = fused.timestamp;
-                    out.push_back(fused);
-                    synthetic_wake_up |= front.wake_up;
-                }
+                EvaluateLights(event.timestamp, out, wake_up);
             } else if (auto it = front_lights_.find(event.sensorHandle);
                        it != front_lights_.end() && event.sensorType == SensorType::LIGHT) {
                 auto& front = it->second;
-                if (front.has_lux) {
-                    event.timestamp = std::max(event.timestamp, front.timestamp + 1);
+                if (!front.active || !touch_.Sample(front.samples, event.timestamp, event.u.scalar)) {
+                    dropped_wake_up |= front.wake_up;
+                    continue;
                 }
-                front.lux = event.u.scalar;
-                front.has_lux = true;
-                front.timestamp = event.timestamp;
-                front.sent_lux = FuseLux(front.lux);
-                event.u.scalar = front.sent_lux;
-                out.push_back(event);
+                EvaluateLights(event.timestamp, out, wake_up, event.sensorHandle);
             } else {
                 out.push_back(event);
             }
+        }
+        // 混合批次中仅有的唤醒事件也可能被遮挡过滤，锁必须与剩余事件匹配。
+        if (dropped_wake_up && !wake_up) {
+            wake_up = std::any_of(out.begin(), out.end(), [this](const auto& event) {
+                return wake_handles_.count(event.sensorHandle) != 0;
+            });
         }
     }
 
     if (out.empty()) {
         return;
     }
-    if (synthetic_wake_up && !wakelock.isLocked()) {
-        wakelock = hal_proxy_callback_->createScopedWakelock(true);
+    if ((wake_up || dropped_wake_up) && wake_up != wakelock.isLocked()) {
+        wakelock = callback->createScopedWakelock(wake_up);
     }
-    hal_proxy_callback_->postEvents(out, std::move(wakelock));
+    callback->postEvents(out, std::move(wakelock));
 }
 
 ScopedWakelock SensorsSubHal::createScopedWakelock(bool lock) {
@@ -348,15 +388,81 @@ Result SensorsSubHal::UpdateRearLight() {
     std::lock_guard<std::mutex> lock(mutex_);
     rear_enabling_ = false;
     if (do_activate && ret == Result::OK) rear_on_ = need;
-    if (!rear_on_) rear_valid_ = false;
+    if (!rear_on_) {
+        rear_samples_.Clear();
+    }
     return ret;
 }
 
-float SensorsSubHal::FuseLux(float front_lux) {
-    if (!rear_valid_ || IsTorchSuppressed() || rear_timestamp_ <= torch_off_ns_) {
-        return front_lux;
+void SensorsSubHal::EvaluateLights(int64_t timestamp, std::vector<Event>& out, bool& wake_up,
+                                  int32_t reporting_handle) {
+    if (IsTorchSuppressed()) {
+        rear_samples_.Clear();
+    } else {
+        // 即使闪光完全发生在两个采样之间，也要排除旧窗口里的闪光读数。
+        rear_samples_.DiscardThrough(torch_off_ns_ + kTorchHoldoffNs);
     }
-    return std::max(front_lux, rear_lux_);
+    for (auto& [handle, front] : front_lights_) {
+        if (!front.active || front.samples.Empty()) {
+            continue;
+        }
+        const int64_t now = std::max({timestamp, front.samples.Timestamp(),
+                                      rear_samples_.Empty() ? int64_t{0} : rear_samples_.Timestamp()});
+        const float lux = front.selection.Select(now, front.samples, rear_samples_);
+        if (front.selection.Pending()) {
+            Schedule(now + 250 * kMillisecond);
+        }
+        if (handle != reporting_handle && lux == front.sent_lux) {
+            continue;
+        }
+        Event fused{};
+        fused.sensorHandle = handle;
+        fused.sensorType = SensorType::LIGHT;
+        fused.timestamp = std::max(now, front.timestamp + 1);
+        fused.u.scalar = lux;
+        front.timestamp = fused.timestamp;
+        front.sent_lux = lux;
+        out.push_back(fused);
+        wake_up |= front.wake_up;
+    }
+}
+
+void SensorsSubHal::Schedule(int64_t deadline) {
+    if (deadline < deadline_) {
+        deadline_ = deadline;
+        timer_changed_.notify_one();
+    }
+}
+
+void SensorsSubHal::RunTimer() {
+    for (;;) {
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            while (!stopping_ && deadline_ > NowNs()) {
+                if (deadline_ == INT64_MAX) {
+                    timer_changed_.wait(lock);
+                } else {
+                    timer_changed_.wait_for(lock, std::chrono::nanoseconds(deadline_ - NowNs()));
+                }
+            }
+            if (stopping_) {
+                return;
+            }
+            deadline_ = INT64_MAX;
+        }
+        std::lock_guard<std::mutex> event_lock(event_mutex_);
+        std::vector<Event> out;
+        bool wake_up = false;
+        sp<IHalProxyCallback> callback;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            EvaluateLights(NowNs(), out, wake_up);
+            callback = hal_proxy_callback_;
+        }
+        if (!out.empty()) {
+            callback->postEvents(out, callback->createScopedWakelock(wake_up));
+        }
+    }
 }
 
 bool SensorsSubHal::IsTorchSuppressed() {
