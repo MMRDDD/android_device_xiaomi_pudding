@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: Apache-2.0
+
+java_library {
+    name: "pudding-touch-cover",
+    srcs: ["src/**/*.java"],
+    platform_apis: true,
+    system_ext_specific: true,
+    installable: true,
+    libs: ["services.core"],
+}
+
+java_test_host {
+    name: "pudding-touch-cover-tests",
+    srcs: [
+        "src/org/uwuaosp/pudding/TouchCover.java",
+        "tests/src/**/*.java",
+    ],
+    libs: ["junit"],
+}

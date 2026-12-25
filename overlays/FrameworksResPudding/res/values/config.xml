@@ -504,6 +504,7 @@
 
     <string-array name="config_deviceSpecificSystemServices" translatable="false">
         <item>org.uwuaosp.scheduling.SchedulingService</item>
+        <item>org.uwuaosp.pudding.TouchCoverService</item>
     </string-array>
 
     <string-array name="device_configs_override" translatable="false">

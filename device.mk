@@ -116,7 +116,10 @@ PRODUCT_SYSTEM_SERVER_JARS_EXTRA += system_ext:uwu-scheduling-service
 # Sensors
 PRODUCT_PACKAGES += \
     pudding-flash-monitor \
+    pudding-touch-cover \
     sensors.qsh_wrapper
+
+PRODUCT_SYSTEM_SERVER_JARS_EXTRA += system_ext:pudding-touch-cover
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
