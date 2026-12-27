@@ -12,5 +12,8 @@ persist.vendor.fingerprint.sensor_location=600|1900|109
 # Marketname
 ro.product.marketname=Xiaomi 17
 
+# Sensors
+ro.vendor.sensor.maxbrightness=8191
+
 # USB
 vendor.usb.product_string=Xiaomi 17
