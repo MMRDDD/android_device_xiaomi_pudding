@@ -70,6 +70,8 @@ PRODUCT_PACKAGES += \
     XiaomiEuicc \
     XiaomiEsimSwitcher
 
+$(call inherit-product-if-exists, vendor/xiaomi/location/location.mk)
+
 # Xiaomi transit
 ifneq ($(wildcard vendor/xiaomi/mi-transit/mi-transit.mk),)
 $(call inherit-product, vendor/xiaomi/mi-transit/mi-transit.mk)
