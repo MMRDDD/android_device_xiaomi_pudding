@@ -3,7 +3,7 @@ allow hal_power_default vendor_sysfs_xm_power:dir search;
 allow hal_power_default vendor_sysfs_msm_perf:dir search;
 allow hal_power_default proc_sched:dir search;
 
-# 两个节点从 vendor_sysfs_xm_power 单独标记后，保留原有客户端的访问权限。
+# 单独标记 charge_enable 后，保留原有客户端的访问权限。
 allow {
     batterysecret
     hal_audio_default

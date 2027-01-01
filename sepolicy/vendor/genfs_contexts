@@ -2,4 +2,3 @@ genfscon sysfs /devices/platform/soc/c400000.arbiter/spmi-0/0-01/c426000.spmi:pm
 
 # 旁路供电使用的充电接口
 genfscon sysfs /devices/platform/soc/soc:mca_charge_interface/charge_enable u:object_r:vendor_sysfs_scheduling_charge:s0
-genfscon sysfs /devices/platform/soc/soc:mca_charge_interface/ichg_limit u:object_r:vendor_sysfs_scheduling_charge:s0
